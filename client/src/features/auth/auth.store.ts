@@ -16,6 +16,7 @@ interface AuthState {
   logout: () => Promise<void>;
   clearSession: () => void;
   initializeAuth: () => Promise<void>;
+  retryAuthInitialization: () => Promise<void>;
 }
 
 let initializationPromise: Promise<void> | null = null;
@@ -96,9 +97,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       } finally {
         set({ isLoading: false, isInitialized: true });
+        initializationPromise = null;
       }
     })();
 
     return initializationPromise;
+  },
+
+  retryAuthInitialization: () => {
+    if (initializationPromise) {
+      return initializationPromise;
+    }
+
+    set({ isInitialized: false, initializationError: null });
+    return get().initializeAuth();
   },
 }));
