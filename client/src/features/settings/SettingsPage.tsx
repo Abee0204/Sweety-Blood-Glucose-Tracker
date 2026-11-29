@@ -115,6 +115,18 @@ export default function SettingsPage() {
   const [visiblePasswords, setVisiblePasswords] = useState({ current: false, next: false, confirm: false });
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
+  const clearProfileFeedback = () => {
+    if (profileSaving) return;
+    setProfileError(null);
+    setProfileSuccess(null);
+  };
+
+  const clearPasswordFeedback = () => {
+    if (passwordSaving) return;
+    setPasswordError(null);
+    setPasswordSuccess(null);
+  };
+
   const {
     register: registerProfile,
     handleSubmit: handleProfileSubmit,
@@ -243,7 +255,7 @@ export default function SettingsPage() {
                 <span className="settings-card-icon profile-card-icon" aria-hidden="true">◎</span>
                 <div><p className="eyebrow">PERSONAL DETAILS</p><h2 id="profile-settings-title">Profile information</h2><p>Update the name and email associated with your account.</p></div>
               </div>
-              <form className="settings-form" noValidate onSubmit={handleProfileSubmit(saveProfile)}>
+              <form className="settings-form" noValidate onChange={clearProfileFeedback} onSubmit={handleProfileSubmit(saveProfile)}>
                 <div className="settings-field-grid">
                   <div className="settings-field">
                     <label htmlFor="profile-name">Full name</label>
@@ -268,7 +280,7 @@ export default function SettingsPage() {
                 <span className="settings-card-icon security-card-icon" aria-hidden="true">⌑</span>
                 <div><p className="eyebrow">ACCOUNT SECURITY</p><h2 id="password-settings-title">Change password</h2><p>Choose a strong password you do not use elsewhere.</p></div>
               </div>
-              <form className="settings-form" noValidate onSubmit={handlePasswordSubmit(savePassword)}>
+              <form className="settings-form" noValidate onChange={clearPasswordFeedback} onSubmit={handlePasswordSubmit(savePassword)}>
                 <PasswordField
                   id="current-password"
                   label="Current password"

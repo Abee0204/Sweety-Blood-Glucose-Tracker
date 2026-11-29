@@ -10,24 +10,38 @@ export const api = axios.create({
   },
 });
 
-interface ApiErrorResponse {
-  message?: unknown;
+function getUsefulServerMessage(data: unknown): string | null {
+  if (typeof data !== "object" || data === null || !("message" in data)) {
+    return null;
+  }
+
+  const message = data.message;
+  if (typeof message !== "string") {
+    return null;
+  }
+
+  const normalizedMessage = message.trim();
+  if (
+    normalizedMessage.length === 0 ||
+    normalizedMessage.length > 300 ||
+    /^(?:internal server error|network error|request failed(?: with status code \d{3})?|something went wrong)$/i.test(normalizedMessage) ||
+    /\b(?:axioserror|err_network|econn(?:refused|reset)|enotfound|etimedout|prisma|sql|database|stack trace|node_modules)\b/i.test(normalizedMessage)
+  ) {
+    return null;
+  }
+
+  return normalizedMessage;
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    const backendMessage = error.response?.data?.message;
-    if (typeof backendMessage === "string" && backendMessage.trim().length > 0) {
-      return backendMessage;
-    }
-    if (error.message.trim().length > 0) {
-      return error.message;
+  if (axios.isAxiosError<unknown>(error)) {
+    const serverMessage = getUsefulServerMessage(error.response?.data);
+    if (serverMessage) {
+      return serverMessage;
     }
   }
 
-  return error instanceof Error && error.message.trim().length > 0
-    ? error.message
-    : fallback;
+  return fallback;
 }
 
 export function isUnauthorizedError(error: unknown): boolean {
