@@ -70,8 +70,18 @@ export async function createReading(input: ReadingInput, userId: string) {
   }
 }
 
-export async function getAllReadings(userId: string, { page, limit }: ReadingListQuery) {
-  const where = { userId };
+export async function getAllReadings(userId: string, { page, limit, startDate, endDate }: ReadingListQuery) {
+  const where: Prisma.GlucoseReadingWhereInput = {
+    userId,
+    ...(startDate !== undefined || endDate !== undefined
+      ? {
+          date: {
+            ...(startDate !== undefined ? { gte: new Date(`${startDate}T00:00:00.000Z`) } : {}),
+            ...(endDate !== undefined ? { lte: new Date(`${endDate}T00:00:00.000Z`) } : {}),
+          },
+        }
+      : {}),
+  };
   const skip = (page - 1) * limit;
   const [total, readings] = await prisma.$transaction([
     prisma.glucoseReading.count({ where }),

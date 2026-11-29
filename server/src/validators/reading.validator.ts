@@ -70,12 +70,22 @@ export const readingListQuerySchema = z.object({
     .pipe(z.number().max(100, "Limit cannot exceed 100."))
     .optional()
     .transform((limit) => limit ?? 20),
-}).superRefine(({ page, limit }, context) => {
+  startDate: readingDateSchema.optional(),
+  endDate: readingDateSchema.optional(),
+}).superRefine(({ page, limit, startDate, endDate }, context) => {
   if (!Number.isSafeInteger((page - 1) * limit)) {
     context.addIssue({
       code: "custom",
       path: ["page"],
       message: "Page is too large.",
+    });
+  }
+
+  if (startDate !== undefined && endDate !== undefined && startDate > endDate) {
+    context.addIssue({
+      code: "custom",
+      path: ["startDate"],
+      message: "Start date cannot be after end date.",
     });
   }
 });
