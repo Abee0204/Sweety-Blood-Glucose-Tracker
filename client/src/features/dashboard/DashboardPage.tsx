@@ -80,7 +80,7 @@ function TrendChart({ data }: { data: DailyAverage[] }) {
   const width = isNarrow ? 360 : 760;
   const height = isNarrow ? 240 : 270;
   const left = isNarrow ? 42 : 48;
-  const right = isNarrow ? 12 : 18;
+  const right = isNarrow ? 34 : 18;
   const top = isNarrow ? 14 : 18;
   const bottom = isNarrow ? 38 : 42;
   const plotWidth = width - left - right;
