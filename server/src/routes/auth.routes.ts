@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { login, signup } from "../controllers/auth.controller.js";
+import { getMe, login, signup } from "../controllers/auth.controller.js";
+import { authenticate } from "../middleware/auth.middleware.js";
 import { validateBody } from "../middleware/validate.middleware.js";
 import { loginSchema, registerSchema } from "../validators/auth.validator.js";
 
@@ -7,5 +8,6 @@ const authRouter = Router();
 
 authRouter.post("/signup", validateBody(registerSchema), signup);
 authRouter.post("/login", validateBody(loginSchema), login);
+authRouter.get("/me", authenticate, getMe);
 
 export default authRouter;

@@ -67,3 +67,21 @@ export async function loginUser(input: LoginInput) {
   const { password: _passwordHash, ...safeUser } = user;
   return safeUser;
 }
+
+export async function getCurrentUser(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError("Authentication required", 401);
+  }
+
+  return user;
+}
