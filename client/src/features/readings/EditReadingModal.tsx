@@ -160,7 +160,7 @@ export default function EditReadingModal({ reading, onClose, onUpdated }: EditRe
         aria-labelledby="edit-reading-title"
         aria-describedby="edit-reading-description"
         aria-modal="true"
-        className="reading-modal"
+        className="reading-modal history-edit-modal"
         ref={dialogRef}
         role="dialog"
         tabIndex={-1}

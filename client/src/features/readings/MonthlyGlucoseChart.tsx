@@ -84,7 +84,7 @@ export default function MonthlyGlucoseChart({
   const width = isNarrow ? 420 : 820;
   const height = 330;
   const left = isNarrow ? 48 : 60;
-  const right = isNarrow ? 12 : 22;
+  const right = isNarrow ? 32 : 22;
   const top = 20;
   const bottom = 52;
   const plotWidth = width - left - right;
