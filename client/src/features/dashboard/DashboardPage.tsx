@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
 import { useAuthStore } from "../auth/auth.store";
+import AddReadingModal from "../readings/AddReadingModal";
 import { getReadingSummary, getReadings } from "../readings/readings.api";
 import type {
   DailyAverage,
@@ -193,6 +194,8 @@ export default function DashboardPage() {
   const [readingsError, setReadingsError] = useState<string | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isAddReadingOpen, setIsAddReadingOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [readingsRetry, setReadingsRetry] = useState(0);
   const [summaryRetry, setSummaryRetry] = useState(0);
 
@@ -283,6 +286,17 @@ export default function DashboardPage() {
     setRange(nextRange);
   };
 
+  const handleReadingCreated = () => {
+    setIsAddReadingOpen(false);
+    setSuccessMessage("Reading added successfully.");
+    setReadingsLoading(true);
+    setSummaryLoading(true);
+    setReadingsError(null);
+    setSummaryError(null);
+    setReadingsRetry((value) => value + 1);
+    setSummaryRetry((value) => value + 1);
+  };
+
   const displayName = user?.name || "Sweety member";
 
   return (
@@ -326,11 +340,23 @@ export default function DashboardPage() {
             <h1>Good to see you, {displayName.split(" ")[0]}</h1>
             <p className="dashboard-subtitle">Here’s your glucose overview.</p>
           </div>
-          <div className="header-profile" aria-label={`Signed in as ${displayName}`}>
-            <span className="user-avatar large" aria-hidden="true">{initials(displayName)}</span>
-            <span><strong>{displayName}</strong><small>{user?.email}</small></span>
+          <div className="dashboard-header-actions">
+            <button className="add-reading-button" type="button" onClick={() => { setSuccessMessage(null); setIsAddReadingOpen(true); }}>
+              <span aria-hidden="true">＋</span> Add Reading
+            </button>
+            <div className="header-profile" aria-label={`Signed in as ${displayName}`}>
+              <span className="user-avatar large" aria-hidden="true">{initials(displayName)}</span>
+              <span><strong>{displayName}</strong><small>{user?.email}</small></span>
+            </div>
           </div>
         </header>
+
+        {successMessage && (
+          <div className="reading-success-toast" role="status" aria-live="polite">
+            <span aria-hidden="true">✓</span>{successMessage}
+            <button type="button" onClick={() => setSuccessMessage(null)} aria-label="Dismiss message">×</button>
+          </div>
+        )}
 
         <section className="summary-section" aria-labelledby="summary-title">
           <div className="section-heading">
@@ -439,6 +465,12 @@ export default function DashboardPage() {
         <footer className="dashboard-footer">Sweety · Your readings, thoughtfully organized.</footer>
       </main>
       </div>
+      {isAddReadingOpen && (
+        <AddReadingModal
+          onClose={() => setIsAddReadingOpen(false)}
+          onCreated={handleReadingCreated}
+        />
+      )}
     </div>
   );
 }
