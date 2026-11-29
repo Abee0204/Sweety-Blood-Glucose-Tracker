@@ -162,12 +162,27 @@ Reading list supports pagination (`page`, `limit`) and optional inclusive calend
 
 ## Screenshots
 
-Screenshots will be added before final submission:
+The current repository screenshots are below. Login and Add Reading screenshots have not been captured yet.
 
-- Dashboard: `docs/screenshots/dashboard.png`
-- Reading history: `docs/screenshots/reading-history.png`
-- Settings: `docs/screenshots/settings.png`
-- Mobile dashboard: `docs/screenshots/mobile-dashboard.png`
+### Signup
+
+![Sweety signup screen](docs/screenshot/02-signup.png)
+
+### Dashboard
+
+![Sweety dashboard](docs/screenshot/03-dashboard.png)
+
+### Reading history
+
+![Sweety reading history reports overview](docs/screenshot/05-reading-history-reports.png)
+
+### Monthly glucose trend
+
+![Sweety monthly glucose trend with individual readings](docs/screenshot/07-monthly-glucose-trend.png)
+
+### Settings
+
+![Sweety account settings](docs/screenshot/08-settings.png)
 
 ## Notes
 
