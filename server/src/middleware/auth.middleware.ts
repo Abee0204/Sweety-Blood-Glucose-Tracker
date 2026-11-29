@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { JsonWebTokenError } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import AppError from "../utils/AppError.js";
 import { verifyJwt } from "../utils/jwt.js";
 
@@ -28,7 +28,7 @@ export const authenticate: RequestHandler = (req, _res, next) => {
     req.userId = payload.sub;
     next();
   } catch (error) {
-    if (error instanceof JsonWebTokenError) {
+    if (error instanceof jwt.JsonWebTokenError) {
       next(new AppError("Invalid or expired authentication token", 401));
       return;
     }
