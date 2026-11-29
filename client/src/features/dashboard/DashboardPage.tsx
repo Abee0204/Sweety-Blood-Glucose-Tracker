@@ -85,6 +85,15 @@ function StatCard({
 }
 
 function TrendChart({ data }: { data: DailyAverage[] }) {
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia("(max-width: 560px)").matches);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 560px)");
+    const updateLayout = () => setIsNarrow(mediaQuery.matches);
+    mediaQuery.addEventListener("change", updateLayout);
+    return () => mediaQuery.removeEventListener("change", updateLayout);
+  }, []);
+
   const values = data.map((point) => point.averageGlucose);
   const validValues = values.filter((value): value is number => value !== null);
 
@@ -92,12 +101,12 @@ function TrendChart({ data }: { data: DailyAverage[] }) {
     return <div className="chart-empty">No readings in this period yet. Your trend will appear here.</div>;
   }
 
-  const width = 760;
-  const height = 270;
-  const left = 48;
-  const right = 18;
-  const top = 18;
-  const bottom = 42;
+  const width = isNarrow ? 360 : 760;
+  const height = isNarrow ? 240 : 270;
+  const left = isNarrow ? 42 : 48;
+  const right = isNarrow ? 12 : 18;
+  const top = isNarrow ? 14 : 18;
+  const bottom = isNarrow ? 38 : 42;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const minValue = Math.min(...validValues);
@@ -127,11 +136,13 @@ function TrendChart({ data }: { data: DailyAverage[] }) {
   if (currentSegment.length > 0) segments.push(currentSegment.join(" "));
 
   const yTicks = Array.from({ length: 4 }, (_, index) => upperBound - (verticalRange * index) / 3);
-  const xLabelIndexes = [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1])];
+  const xLabelIndexes = isNarrow
+    ? [...new Set([0, data.length - 1])]
+    : [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1])];
 
   return (
     <div className="trend-chart-wrap">
-      <svg className="trend-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily average glucose trend">
+      <svg className={`trend-chart${isNarrow ? " compact" : ""}`} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily average glucose trend">
         {yTicks.map((tick, index) => {
           const y = top + (plotHeight * index) / 3;
           return (
