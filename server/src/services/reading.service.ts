@@ -1,7 +1,22 @@
 import { Prisma } from "../generated/prisma/client.js";
+import { ReadingSlot } from "../generated/prisma/enums.js";
 import prisma from "../config/prisma.js";
 import AppError from "../utils/AppError.js";
 import type { ReadingInput } from "../validators/reading.validator.js";
+
+const slotOrder: Record<ReadingSlot, number> = {
+  [ReadingSlot.MORNING_FASTING]: 0,
+  [ReadingSlot.AFTER_BREAKFAST]: 1,
+  [ReadingSlot.AFTER_LUNCH]: 2,
+  [ReadingSlot.AFTER_DINNER]: 3,
+};
+
+function sortReadings<T extends { date: Date; slot: ReadingSlot }>(readings: T[]): T[] {
+  return readings.sort(
+    (left, right) =>
+      right.date.getTime() - left.date.getTime() || slotOrder[left.slot] - slotOrder[right.slot],
+  );
+}
 
 export async function createReading(input: ReadingInput, userId: string) {
   const date = new Date(`${input.date}T00:00:00.000Z`);
@@ -47,4 +62,43 @@ export async function createReading(input: ReadingInput, userId: string) {
     }
     throw error;
   }
+}
+
+export async function getAllReadings(userId: string) {
+  const readings = await prisma.glucoseReading.findMany({
+    where: { userId },
+    orderBy: { date: "desc" },
+    select: {
+      id: true,
+      userId: true,
+      value: true,
+      date: true,
+      slot: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return sortReadings(readings);
+}
+
+export async function getDailyReadings(userId: string, date: string) {
+  const calendarDate = new Date(`${date}T00:00:00.000Z`);
+  const readings = await prisma.glucoseReading.findMany({
+    where: {
+      userId,
+      date: calendarDate,
+    },
+    select: {
+      id: true,
+      userId: true,
+      value: true,
+      date: true,
+      slot: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return sortReadings(readings);
 }

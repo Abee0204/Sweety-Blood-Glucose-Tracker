@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { createReading } from "../services/reading.service.js";
+import { createReading, getAllReadings, getDailyReadings } from "../services/reading.service.js";
 import type { ReadingInput } from "../validators/reading.validator.js";
 import AppError from "../utils/AppError.js";
 
@@ -15,6 +15,49 @@ export const createReadingController: RequestHandler<Record<string, never>, unkn
       success: true,
       message: "Glucose reading created successfully",
       reading,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAllReadingsController: RequestHandler = async (req, res, next) => {
+  if (typeof req.userId !== "string" || req.userId.trim().length === 0) {
+    next(new AppError("Authentication required", 401));
+    return;
+  }
+
+  try {
+    const readings = await getAllReadings(req.userId);
+    res.status(200).json({
+      success: true,
+      message: "Readings retrieved successfully",
+      readings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getDailyReadingsController: RequestHandler = async (req, res, next) => {
+  if (typeof req.userId !== "string" || req.userId.trim().length === 0) {
+    next(new AppError("Authentication required", 401));
+    return;
+  }
+
+  const date = req.query["date"];
+  if (typeof date !== "string") {
+    next(new AppError("Please provide a valid date", 400));
+    return;
+  }
+
+  try {
+    const readings = await getDailyReadings(req.userId, date);
+    res.status(200).json({
+      success: true,
+      message: "Daily readings retrieved successfully",
+      date,
+      readings,
     });
   } catch (error) {
     next(error);
