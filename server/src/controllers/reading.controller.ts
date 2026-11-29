@@ -4,16 +4,22 @@ import {
   deleteReading,
   getAllReadings,
   getDailyReadings,
+  getReadingReports,
   getReadingSummary,
   updateReading,
 } from "../services/reading.service.js";
 import type {
   ReadingInput,
   ReadingListQuery,
+  ReadingReportsQuery,
   ReadingSummaryRange,
   UpdateReadingInput,
 } from "../validators/reading.validator.js";
-import { readingListQuerySchema, readingSummaryQuerySchema } from "../validators/reading.validator.js";
+import {
+  readingListQuerySchema,
+  readingReportsQuerySchema,
+  readingSummaryQuerySchema,
+} from "../validators/reading.validator.js";
 import AppError from "../utils/AppError.js";
 
 export const createReadingController: RequestHandler<Record<string, never>, unknown, ReadingInput> = async (req, res, next) => {
@@ -72,6 +78,25 @@ export const getDailyReadingsController: RequestHandler = async (req, res, next)
       message: "Daily readings retrieved successfully",
       date,
       readings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getReadingReportsController: RequestHandler = async (req, res, next) => {
+  if (typeof req.userId !== "string" || req.userId.trim().length === 0) {
+    next(new AppError("Authentication required", 401));
+    return;
+  }
+
+  try {
+    const query: ReadingReportsQuery = readingReportsQuerySchema.parse(req.query);
+    const reports = await getReadingReports(req.userId, query);
+    res.status(200).json({
+      success: true,
+      message: "Reading reports retrieved successfully",
+      reports,
     });
   } catch (error) {
     next(error);

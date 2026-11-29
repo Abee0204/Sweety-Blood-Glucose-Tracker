@@ -46,6 +46,12 @@ export const dailyReadingsQuerySchema = z.object({
   date: readingDateSchema,
 });
 
+export const readingReportsQuerySchema = z.object({
+  date: readingDateSchema
+    .optional()
+    .transform((date) => date ?? new Date().toISOString().slice(0, 10)),
+}).strict();
+
 const positiveQueryInteger = (field: string) =>
   z
     .string({ error: `${field} must be a positive integer.` })
@@ -92,5 +98,6 @@ export const updateReadingSchema = createReadingSchema
 export type ReadingInput = z.infer<typeof createReadingSchema>;
 export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;
 export type DailyReadingsQuery = z.infer<typeof dailyReadingsQuerySchema>;
+export type ReadingReportsQuery = z.infer<typeof readingReportsQuerySchema>;
 export type ReadingListQuery = z.infer<typeof readingListQuerySchema>;
 export type ReadingSummaryRange = NonNullable<z.infer<typeof readingSummaryQuerySchema>["range"]>;
