@@ -2,7 +2,7 @@ import { Prisma } from "../generated/prisma/client.js";
 import { ReadingSlot } from "../generated/prisma/enums.js";
 import prisma from "../config/prisma.js";
 import AppError from "../utils/AppError.js";
-import type { ReadingInput } from "../validators/reading.validator.js";
+import type { ReadingInput, UpdateReadingInput } from "../validators/reading.validator.js";
 
 const slotOrder: Record<ReadingSlot, number> = {
   [ReadingSlot.MORNING_FASTING]: 0,
@@ -101,4 +101,57 @@ export async function getDailyReadings(userId: string, date: string) {
   });
 
   return sortReadings(readings);
+}
+
+export async function updateReading(id: string, userId: string, input: UpdateReadingInput) {
+  const data = {
+    ...(input.value !== undefined ? { value: input.value } : {}),
+    ...(input.date !== undefined
+      ? { date: new Date(`${input.date}T00:00:00.000Z`) }
+      : {}),
+    ...(input.slot !== undefined ? { slot: input.slot } : {}),
+  };
+
+  try {
+    return await prisma.glucoseReading.update({
+      where: { id, userId },
+      data,
+      select: {
+        id: true,
+        userId: true,
+        value: true,
+        date: true,
+        slot: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        throw new AppError("A reading already exists for this date and slot", 409);
+      }
+      if (error.code === "P2025") {
+        throw new AppError("Glucose reading not found", 404);
+      }
+    }
+    throw error;
+  }
+}
+
+export async function deleteReading(id: string, userId: string) {
+  try {
+    return await prisma.glucoseReading.delete({
+      where: { id, userId },
+      select: { id: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw new AppError("Glucose reading not found", 404);
+    }
+    throw error;
+  }
 }

@@ -46,6 +46,10 @@ export const dailyReadingsQuerySchema = z.object({
   date: readingDateSchema,
 });
 
+export const readingIdParamsSchema = z.object({
+  id: z.string().uuid("Invalid reading ID."),
+});
+
 export const updateReadingSchema = createReadingSchema
   .partial()
   .refine(

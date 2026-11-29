@@ -1,12 +1,19 @@
 import { Router } from "express";
 import {
   createReadingController,
+  deleteReadingController,
   getAllReadingsController,
   getDailyReadingsController,
+  updateReadingController,
 } from "../controllers/reading.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
-import { validateBody, validateQuery } from "../middleware/validate.middleware.js";
-import { createReadingSchema, dailyReadingsQuerySchema } from "../validators/reading.validator.js";
+import { validateBody, validateParams, validateQuery } from "../middleware/validate.middleware.js";
+import {
+  createReadingSchema,
+  dailyReadingsQuerySchema,
+  readingIdParamsSchema,
+  updateReadingSchema,
+} from "../validators/reading.validator.js";
 
 const readingRouter = Router();
 
@@ -23,5 +30,18 @@ readingRouter.get(
   getDailyReadingsController,
 );
 readingRouter.get("/", authenticate, getAllReadingsController);
+readingRouter.patch(
+  "/:id",
+  authenticate,
+  validateParams(readingIdParamsSchema),
+  validateBody(updateReadingSchema),
+  updateReadingController,
+);
+readingRouter.delete(
+  "/:id",
+  authenticate,
+  validateParams(readingIdParamsSchema),
+  deleteReadingController,
+);
 
 export default readingRouter;
