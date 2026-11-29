@@ -21,3 +21,8 @@ export function getAuthCookieOptions(): CookieOptions {
     maxAge: getJwtExpirySeconds() * 1000,
   };
 }
+
+export function getAuthCookieClearOptions(): CookieOptions {
+  const { maxAge: _maxAge, expires: _expires, ...options } = getAuthCookieOptions();
+  return options;
+}

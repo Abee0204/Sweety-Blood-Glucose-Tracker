@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { getCurrentUser, loginUser, registerUser } from "../services/auth.service.js";
 import type { LoginInput, RegisterInput } from "../validators/auth.validator.js";
 import { assertJwtConfiguration, generateJwt } from "../utils/jwt.js";
-import { getAuthCookieOptions } from "../utils/authCookie.js";
+import { getAuthCookieClearOptions, getAuthCookieOptions } from "../utils/authCookie.js";
 import AppError from "../utils/AppError.js";
 
 export const signup: RequestHandler<Record<string, never>, unknown, RegisterInput> = async (req, res, next) => {
@@ -55,4 +55,12 @@ export const getMe: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const logout: RequestHandler = (_req, res) => {
+  res.clearCookie("token", getAuthCookieClearOptions());
+  res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
 };
