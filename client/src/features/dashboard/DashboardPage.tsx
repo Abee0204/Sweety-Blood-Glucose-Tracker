@@ -186,8 +186,8 @@ export default function DashboardPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getReadings(controller.signal)
-      .then(setReadings)
+    getReadings({ page: 1, limit: 6 }, controller.signal)
+      .then(({ readings: pageReadings }) => setReadings(pageReadings))
       .catch((error: unknown) => {
         if (controller.signal.aborted || axios.isCancel(error)) return;
         if (isUnauthorizedError(error)) {

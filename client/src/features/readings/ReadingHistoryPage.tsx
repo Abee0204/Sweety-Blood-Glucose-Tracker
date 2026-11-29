@@ -7,8 +7,10 @@ import AppPageLayout from "../../components/AppPageLayout";
 import SuccessToast from "../../components/SuccessToast";
 import { useAuthStore } from "../auth/auth.store";
 import EditReadingModal from "./EditReadingModal";
-import { deleteReading, getReadings } from "./readings.api";
-import type { GlucoseReading, ReadingSlot } from "./readings.types";
+import { deleteReading, getAllReadings, getReadings } from "./readings.api";
+import type { GlucoseReading, ReadingPagination, ReadingSlot } from "./readings.types";
+
+const PAGE_SIZE = 20;
 
 const slotLabels: Record<ReadingSlot, string> = {
   MORNING_FASTING: "Morning fasting",
@@ -125,6 +127,15 @@ function DeleteConfirmationDialog({
 export default function ReadingHistoryPage() {
   const clearSession = useAuthStore((state) => state.clearSession);
   const [readings, setReadings] = useState<GlucoseReading[]>([]);
+  const [pagination, setPagination] = useState<ReadingPagination>({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -136,9 +147,36 @@ export default function ReadingHistoryPage() {
   const [deleting, setDeleting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const filtersActive = Boolean(dateFilter || slotFilter);
+
   useEffect(() => {
+    if (filtersActive) return;
+
     const controller = new AbortController();
-    getReadings(controller.signal)
+    getReadings({ page, limit: PAGE_SIZE }, controller.signal)
+      .then((result) => {
+        setReadings(result.readings);
+        setPagination(result.pagination);
+      })
+      .catch((requestError: unknown) => {
+        if (controller.signal.aborted || axios.isCancel(requestError)) return;
+        if (isUnauthorizedError(requestError)) {
+          clearSession();
+          return;
+        }
+        setError(getApiErrorMessage(requestError, "Could not load your reading history."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [clearSession, filtersActive, page, reloadKey]);
+
+  useEffect(() => {
+    if (!filtersActive) return;
+
+    const controller = new AbortController();
+    getAllReadings(controller.signal)
       .then(setReadings)
       .catch((requestError: unknown) => {
         if (controller.signal.aborted || axios.isCancel(requestError)) return;
@@ -152,12 +190,52 @@ export default function ReadingHistoryPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [clearSession, reloadKey]);
+  }, [clearSession, dateFilter, filtersActive, reloadKey, slotFilter]);
 
   const filteredReadings = useMemo(() => readings.filter((reading) => (
     (!dateFilter || reading.date.slice(0, 10) === dateFilter) &&
     (!slotFilter || reading.slot === slotFilter)
   )), [dateFilter, readings, slotFilter]);
+
+  const totalReadings = filtersActive ? filteredReadings.length : pagination.total;
+  const totalPages = filtersActive
+    ? Math.ceil(totalReadings / PAGE_SIZE)
+    : pagination.totalPages;
+  const hasPreviousPage = page > 1;
+  const hasNextPage = filtersActive ? page < totalPages : pagination.hasNextPage;
+  const visibleReadings = filtersActive
+    ? filteredReadings.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : readings;
+
+  const handleDateFilterChange = (date: string) => {
+    setDateFilter(date);
+    setPage(1);
+    setLoading(true);
+    setError(null);
+  };
+
+  const handleSlotFilterChange = (slot: ReadingSlot | "") => {
+    setSlotFilter(slot);
+    setPage(1);
+    setLoading(true);
+    setError(null);
+  };
+
+  const clearFilters = () => {
+    setDateFilter("");
+    setSlotFilter("");
+    setPage(1);
+    setLoading(true);
+    setError(null);
+  };
+
+  const changePage = (nextPage: number) => {
+    setPage(nextPage);
+    if (!filtersActive) {
+      setLoading(true);
+      setError(null);
+    }
+  };
 
   const refreshReadings = () => {
     setLoading(true);
@@ -196,8 +274,6 @@ export default function ReadingHistoryPage() {
     }
   };
 
-  const filtersActive = Boolean(dateFilter || slotFilter);
-
   return (
     <>
       <AppPageLayout activePage="readings" mainClassName="history-main">
@@ -215,22 +291,22 @@ export default function ReadingHistoryPage() {
           <section className="dashboard-panel history-panel" aria-labelledby="history-title">
             <div className="panel-heading history-panel-heading">
               <div><p className="eyebrow">YOUR RECORDS</p><h2 id="history-title">All readings</h2></div>
-              <span className="history-count">{readings.length} {readings.length === 1 ? "reading" : "readings"}</span>
+              <span className="history-count">{totalReadings} {totalReadings === 1 ? "reading" : "readings"}</span>
             </div>
 
             <div className="history-filters" aria-label="Filter readings">
               <label className="history-filter-field" htmlFor="history-date-filter">
                 <span>Date</span>
-                <input id="history-date-filter" type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} />
+                <input id="history-date-filter" type="date" value={dateFilter} onChange={(event) => handleDateFilterChange(event.target.value)} />
               </label>
               <label className="history-filter-field" htmlFor="history-slot-filter">
                 <span>Reading slot</span>
-                <select id="history-slot-filter" value={slotFilter} onChange={(event) => setSlotFilter(event.target.value as ReadingSlot | "")}>
+                <select id="history-slot-filter" value={slotFilter} onChange={(event) => handleSlotFilterChange(event.target.value as ReadingSlot | "")}>
                   <option value="">All slots</option>
                   {Object.entries(slotLabels).map(([slot, label]) => <option key={slot} value={slot}>{label}</option>)}
                 </select>
               </label>
-              <button className="history-clear-button" type="button" onClick={() => { setDateFilter(""); setSlotFilter(""); }} disabled={!filtersActive}>Clear filters</button>
+              <button className="history-clear-button" type="button" onClick={clearFilters} disabled={!filtersActive}>Clear filters</button>
             </div>
 
             {error ? (
@@ -239,12 +315,12 @@ export default function ReadingHistoryPage() {
               </div>
             ) : loading ? (
               <div className="history-loading" role="status"><span className="loading-indicator" />Loading your readings…</div>
-            ) : filteredReadings.length === 0 ? (
+            ) : visibleReadings.length === 0 ? (
               <div className="list-empty history-empty">
                 <span aria-hidden="true">{filtersActive ? "⌕" : "＋"}</span>
                 <strong>{filtersActive ? "No readings match these filters" : "No readings yet"}</strong>
                 <p>{filtersActive ? "Try another date or reading slot." : "Add a glucose reading and it will appear here."}</p>
-                {filtersActive && <button className="text-button" type="button" onClick={() => { setDateFilter(""); setSlotFilter(""); }}>Clear filters</button>}
+                {filtersActive && <button className="text-button" type="button" onClick={clearFilters}>Clear filters</button>}
               </div>
             ) : (
               <>
@@ -252,7 +328,7 @@ export default function ReadingHistoryPage() {
                   <table className="history-table">
                     <thead><tr><th scope="col">Date</th><th scope="col">Reading slot</th><th scope="col">Glucose</th><th scope="col">Last updated</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
                     <tbody>
-                      {filteredReadings.map((reading) => (
+                      {visibleReadings.map((reading) => (
                         <tr key={reading.id}>
                           <td>{formatCalendarDate(reading.date)}</td>
                           <td><span className={`table-slot-dot ${reading.slot.toLowerCase()}`} aria-hidden="true" />{slotLabels[reading.slot]}</td>
@@ -270,7 +346,7 @@ export default function ReadingHistoryPage() {
                   </table>
                 </div>
                 <div className="history-card-list">
-                  {filteredReadings.map((reading) => (
+                  {visibleReadings.map((reading) => (
                     <article className="history-reading-card" key={reading.id}>
                       <div className="history-reading-card-top">
                         <div><p>{formatCalendarDate(reading.date)}</p><span className={`table-slot-dot ${reading.slot.toLowerCase()}`} aria-hidden="true" />{slotLabels[reading.slot]}</div>
@@ -286,6 +362,29 @@ export default function ReadingHistoryPage() {
                 </div>
               </>
             )}
+
+            <div className="history-pagination" aria-label="Reading history pagination">
+              <p className="history-pagination-summary">{totalReadings} {totalReadings === 1 ? "record" : "records"} · {totalPages} {totalPages === 1 ? "page" : "pages"}</p>
+              <div className="history-pagination-controls">
+                <button
+                  className="history-page-button"
+                  type="button"
+                  onClick={() => changePage(page - 1)}
+                  disabled={loading || !hasPreviousPage}
+                >
+                  Previous
+                </button>
+                <span className="history-page-indicator" aria-live="polite">Page {page} of {Math.max(totalPages, 1)}</span>
+                <button
+                  className="history-page-button"
+                  type="button"
+                  onClick={() => changePage(page + 1)}
+                  disabled={loading || !hasNextPage}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           </section>
           <footer className="dashboard-footer">Sweety · Your readings, thoughtfully organized.</footer>
       </AppPageLayout>

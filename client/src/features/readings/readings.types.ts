@@ -16,6 +16,20 @@ export interface GlucoseReading {
   updatedAt: string;
 }
 
+export interface ReadingPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface PaginatedReadings {
+  readings: GlucoseReading[];
+  pagination: ReadingPagination;
+}
+
 export interface DailyAverage {
   date: string;
   averageGlucose: number | null;
