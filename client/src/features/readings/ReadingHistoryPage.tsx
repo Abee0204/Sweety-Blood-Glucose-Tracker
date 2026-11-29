@@ -1,8 +1,9 @@
 import axios from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
+import AppSidebar from "../../components/AppSidebar";
 import { useAuthStore } from "../auth/auth.store";
 import EditReadingModal from "./EditReadingModal";
 import { deleteReading, getReadings } from "./readings.api";
@@ -36,34 +37,6 @@ function formatUpdatedAt(value: string | undefined): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
-}
-
-function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
-}
-
-function NavigationIcon({ kind }: { kind: "dashboard" | "history" | "settings" | "logout" }) {
-  const common = {
-    width: 19,
-    height: 19,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true as const,
-  };
-  if (kind === "dashboard") {
-    return <svg {...common}><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></svg>;
-  }
-  if (kind === "history") {
-    return <svg {...common}><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>;
-  }
-  if (kind === "settings") {
-    return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L5.9 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1)" /></svg>;
-  }
-  return <svg {...common}><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6" /></svg>;
 }
 
 function DeleteConfirmationDialog({
@@ -149,10 +122,7 @@ function DeleteConfirmationDialog({
 }
 
 export default function ReadingHistoryPage() {
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
   const clearSession = useAuthStore((state) => state.clearSession);
-  const navigate = useNavigate();
   const [readings, setReadings] = useState<GlucoseReading[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +134,6 @@ export default function ReadingHistoryPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -188,21 +157,6 @@ export default function ReadingHistoryPage() {
     (!dateFilter || reading.date.slice(0, 10) === dateFilter) &&
     (!slotFilter || reading.slot === slotFilter)
   )), [dateFilter, readings, slotFilter]);
-
-  const handleLogout = async () => {
-    setLogoutError(null);
-    try {
-      await logout();
-      navigate("/login", { replace: true });
-    } catch (logoutRequestError) {
-      if (isUnauthorizedError(logoutRequestError)) {
-        clearSession();
-        navigate("/login", { replace: true });
-        return;
-      }
-      setLogoutError(getApiErrorMessage(logoutRequestError, "Could not log out. Please try again."));
-    }
-  };
 
   const refreshReadings = () => {
     setLoading(true);
@@ -241,34 +195,12 @@ export default function ReadingHistoryPage() {
     }
   };
 
-  const displayName = user?.name || "Sweety member";
   const filtersActive = Boolean(dateFilter || slotFilter);
 
   return (
     <div className="dashboard-viewport">
       <div className="dashboard-layout">
-        <aside className="dashboard-sidebar" aria-label="Main navigation">
-          <Link className="dashboard-brand" to="/" aria-label="Sweety dashboard">
-            <span className="dashboard-brand-mark" aria-hidden="true">S</span>
-            <span><strong>Sweety</strong><small>GLUCOSE TRACKER</small></span>
-          </Link>
-          <div className="sidebar-section-label">WORKSPACE</div>
-          <nav className="sidebar-nav">
-            <Link to="/" className="sidebar-link"><NavigationIcon kind="dashboard" /><span>Dashboard</span></Link>
-            <Link to="/readings" className="sidebar-link active" aria-current="page"><NavigationIcon kind="history" /><span>Reading history</span></Link>
-            <Link to="/settings" className="sidebar-link"><NavigationIcon kind="settings" /><span>Settings</span></Link>
-          </nav>
-          <div className="sidebar-bottom">
-            {logoutError && <p className="sidebar-error" role="alert">{logoutError}</p>}
-            <div className="sidebar-user">
-              <span className="user-avatar" aria-hidden="true">{initials(displayName)}</span>
-              <span className="sidebar-user-copy"><strong>{displayName}</strong><small>{user?.email}</small></span>
-            </div>
-            <button className="sidebar-link logout-link" type="button" onClick={handleLogout} aria-label="Log out">
-              <NavigationIcon kind="logout" /><span>Log out</span>
-            </button>
-          </div>
-        </aside>
+        <AppSidebar activePage="readings" />
 
         <main className="dashboard-main history-main">
           <header className="dashboard-header history-header">
