@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { ReadingSlot } from "../generated/prisma/enums.js";
+
+const glucoseValueSchema = z
+  .number({ error: "Please enter a glucose value." })
+  .int({ error: "Glucose value must be a whole number." })
+  .min(40, "Value must be between 40 and 600 mg/dl.")
+  .max(600, "Value must be between 40 and 600 mg/dl.");
+
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined || year < 1 || month < 1 || month > 12) {
+    return false;
+  }
+
+  const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const maximumDay = daysInMonth[month - 1];
+  return maximumDay !== undefined && day >= 1 && day <= maximumDay;
+}
+
+const readingDateSchema = z
+  .string({ error: "Please enter a date." })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must use YYYY-MM-DD format.")
+  .refine(isCalendarDate, "Please enter a valid calendar date.")
+  .refine(
+    (value) => !isCalendarDate(value) || value <= new Date().toISOString().slice(0, 10),
+    "Date cannot be in the future.",
+  );
+
+const readingSlotSchema = z.enum(ReadingSlot, {
+  error: "Please select a valid reading slot.",
+});
+
+export const createReadingSchema = z.object({
+  value: glucoseValueSchema,
+  date: readingDateSchema,
+  slot: readingSlotSchema,
+});
+
+export const updateReadingSchema = createReadingSchema
+  .partial()
+  .refine(
+    (input) => Object.values(input).some((value) => value !== undefined),
+    "At least one field must be provided for update.",
+  );
+
+export type ReadingInput = z.infer<typeof createReadingSchema>;
+export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;
