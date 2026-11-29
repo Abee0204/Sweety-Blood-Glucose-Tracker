@@ -50,6 +50,10 @@ export const readingIdParamsSchema = z.object({
   id: z.string().uuid("Invalid reading ID."),
 });
 
+export const readingSummaryQuerySchema = z.object({
+  range: z.enum(["7d", "30d"]).optional(),
+});
+
 export const updateReadingSchema = createReadingSchema
   .partial()
   .refine(
@@ -60,3 +64,4 @@ export const updateReadingSchema = createReadingSchema
 export type ReadingInput = z.infer<typeof createReadingSchema>;
 export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;
 export type DailyReadingsQuery = z.infer<typeof dailyReadingsQuerySchema>;
+export type ReadingSummaryRange = NonNullable<z.infer<typeof readingSummaryQuerySchema>["range"]>;

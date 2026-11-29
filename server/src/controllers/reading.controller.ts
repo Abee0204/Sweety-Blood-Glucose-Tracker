@@ -4,9 +4,15 @@ import {
   deleteReading,
   getAllReadings,
   getDailyReadings,
+  getReadingSummary,
   updateReading,
 } from "../services/reading.service.js";
-import type { ReadingInput, UpdateReadingInput } from "../validators/reading.validator.js";
+import type {
+  ReadingInput,
+  ReadingSummaryRange,
+  UpdateReadingInput,
+} from "../validators/reading.validator.js";
+import { readingSummaryQuerySchema } from "../validators/reading.validator.js";
 import AppError from "../utils/AppError.js";
 
 export const createReadingController: RequestHandler<Record<string, never>, unknown, ReadingInput> = async (req, res, next) => {
@@ -112,6 +118,27 @@ export const deleteReadingController: RequestHandler<Record<string, string>> = a
       success: true,
       message: "Glucose reading deleted successfully",
       id: deletedReading.id,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getReadingSummaryController: RequestHandler = async (req, res, next) => {
+  if (typeof req.userId !== "string" || req.userId.trim().length === 0) {
+    next(new AppError("Authentication required", 401));
+    return;
+  }
+
+  try {
+    const parsedQuery = readingSummaryQuerySchema.parse(req.query);
+    const range: ReadingSummaryRange = parsedQuery.range ?? "7d";
+    const summary = await getReadingSummary(req.userId, range);
+    res.status(200).json({
+      success: true,
+      message: "Reading summary retrieved successfully",
+      range,
+      summary,
     });
   } catch (error) {
     next(error);

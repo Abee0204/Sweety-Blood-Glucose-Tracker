@@ -4,6 +4,7 @@ import {
   deleteReadingController,
   getAllReadingsController,
   getDailyReadingsController,
+  getReadingSummaryController,
   updateReadingController,
 } from "../controllers/reading.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
@@ -12,6 +13,7 @@ import {
   createReadingSchema,
   dailyReadingsQuerySchema,
   readingIdParamsSchema,
+  readingSummaryQuerySchema,
   updateReadingSchema,
 } from "../validators/reading.validator.js";
 
@@ -22,6 +24,12 @@ readingRouter.post(
   authenticate,
   validateBody(createReadingSchema),
   createReadingController,
+);
+readingRouter.get(
+  "/summary",
+  authenticate,
+  validateQuery(readingSummaryQuerySchema),
+  getReadingSummaryController,
 );
 readingRouter.get(
   "/daily",

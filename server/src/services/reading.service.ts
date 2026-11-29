@@ -2,7 +2,7 @@ import { Prisma } from "../generated/prisma/client.js";
 import { ReadingSlot } from "../generated/prisma/enums.js";
 import prisma from "../config/prisma.js";
 import AppError from "../utils/AppError.js";
-import type { ReadingInput, UpdateReadingInput } from "../validators/reading.validator.js";
+import type { ReadingInput, ReadingSummaryRange, UpdateReadingInput } from "../validators/reading.validator.js";
 
 const slotOrder: Record<ReadingSlot, number> = {
   [ReadingSlot.MORNING_FASTING]: 0,
@@ -154,4 +154,97 @@ export async function deleteReading(id: string, userId: string) {
     }
     throw error;
   }
+}
+
+function roundAverage(total: number, count: number): number | null {
+  if (count === 0) {
+    return null;
+  }
+  return Math.round((total / count) * 10) / 10;
+}
+
+function dateToCalendarString(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export async function getReadingSummary(userId: string, range: ReadingSummaryRange) {
+  const dayCount = range === "7d" ? 7 : 30;
+  const currentDate = new Date();
+  const endDate = new Date(Date.UTC(
+    currentDate.getUTCFullYear(),
+    currentDate.getUTCMonth(),
+    currentDate.getUTCDate(),
+  ));
+  const startDate = new Date(endDate);
+  startDate.setUTCDate(startDate.getUTCDate() - (dayCount - 1));
+
+  const readings = await prisma.glucoseReading.findMany({
+    where: {
+      userId,
+      date: { gte: startDate, lte: endDate },
+    },
+    orderBy: [{ date: "desc" }, { slot: "desc" }],
+    select: {
+      value: true,
+      date: true,
+      slot: true,
+    },
+  });
+
+  const dailyTotals = new Map<string, { total: number; count: number }>();
+  for (let offset = 0; offset < dayCount; offset += 1) {
+    const day = new Date(startDate);
+    day.setUTCDate(day.getUTCDate() + offset);
+    dailyTotals.set(dateToCalendarString(day), { total: 0, count: 0 });
+  }
+
+  const slotTotals: Record<ReadingSlot, { total: number; count: number }> = {
+    [ReadingSlot.MORNING_FASTING]: { total: 0, count: 0 },
+    [ReadingSlot.AFTER_BREAKFAST]: { total: 0, count: 0 },
+    [ReadingSlot.AFTER_LUNCH]: { total: 0, count: 0 },
+    [ReadingSlot.AFTER_DINNER]: { total: 0, count: 0 },
+  };
+
+  let totalValue = 0;
+  let highest: { value: number; date: string } | null = null;
+  let lowest: { value: number; date: string } | null = null;
+
+  for (const reading of readings) {
+    const date = dateToCalendarString(reading.date);
+    const daily = dailyTotals.get(date);
+    if (daily) {
+      daily.total += reading.value;
+      daily.count += 1;
+    }
+
+    slotTotals[reading.slot].total += reading.value;
+    slotTotals[reading.slot].count += 1;
+    totalValue += reading.value;
+
+    if (highest === null || reading.value > highest.value) {
+      highest = { value: reading.value, date };
+    }
+    if (lowest === null || reading.value < lowest.value) {
+      lowest = { value: reading.value, date };
+    }
+  }
+
+  const latest = readings[0];
+  return {
+    totalReadings: readings.length,
+    averageGlucose: roundAverage(totalValue, readings.length),
+    latestReading: latest
+      ? { value: latest.value, date: dateToCalendarString(latest.date), slot: latest.slot }
+      : null,
+    highestReading: highest,
+    lowestReading: lowest,
+    dailyAverages: Array.from(dailyTotals, ([date, totals]) => ({
+      date,
+      averageGlucose: roundAverage(totals.total, totals.count),
+    })),
+    slotAverages: Object.values(ReadingSlot).map((slot) => ({
+      slot,
+      averageGlucose: roundAverage(slotTotals[slot].total, slotTotals[slot].count),
+    })),
+  };
 }
