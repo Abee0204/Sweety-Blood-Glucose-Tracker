@@ -9,10 +9,11 @@ import {
 } from "../services/reading.service.js";
 import type {
   ReadingInput,
+  ReadingListQuery,
   ReadingSummaryRange,
   UpdateReadingInput,
 } from "../validators/reading.validator.js";
-import { readingSummaryQuerySchema } from "../validators/reading.validator.js";
+import { readingListQuerySchema, readingSummaryQuerySchema } from "../validators/reading.validator.js";
 import AppError from "../utils/AppError.js";
 
 export const createReadingController: RequestHandler<Record<string, never>, unknown, ReadingInput> = async (req, res, next) => {
@@ -40,11 +41,12 @@ export const getAllReadingsController: RequestHandler = async (req, res, next) =
   }
 
   try {
-    const readings = await getAllReadings(req.userId);
+    const pagination: ReadingListQuery = readingListQuerySchema.parse(req.query);
+    const result = await getAllReadings(req.userId, pagination);
     res.status(200).json({
       success: true,
       message: "Readings retrieved successfully",
-      readings,
+      ...result,
     });
   } catch (error) {
     next(error);

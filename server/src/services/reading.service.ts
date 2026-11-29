@@ -2,7 +2,12 @@ import { Prisma } from "../generated/prisma/client.js";
 import { ReadingSlot } from "../generated/prisma/enums.js";
 import prisma from "../config/prisma.js";
 import AppError from "../utils/AppError.js";
-import type { ReadingInput, ReadingSummaryRange, UpdateReadingInput } from "../validators/reading.validator.js";
+import type {
+  ReadingInput,
+  ReadingListQuery,
+  ReadingSummaryRange,
+  UpdateReadingInput,
+} from "../validators/reading.validator.js";
 
 const slotOrder: Record<ReadingSlot, number> = {
   [ReadingSlot.MORNING_FASTING]: 0,
@@ -64,22 +69,40 @@ export async function createReading(input: ReadingInput, userId: string) {
   }
 }
 
-export async function getAllReadings(userId: string) {
-  const readings = await prisma.glucoseReading.findMany({
-    where: { userId },
-    orderBy: { date: "desc" },
-    select: {
-      id: true,
-      userId: true,
-      value: true,
-      date: true,
-      slot: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+export async function getAllReadings(userId: string, { page, limit }: ReadingListQuery) {
+  const where = { userId };
+  const skip = (page - 1) * limit;
+  const [total, readings] = await prisma.$transaction([
+    prisma.glucoseReading.count({ where }),
+    prisma.glucoseReading.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      select: {
+        id: true,
+        userId: true,
+        value: true,
+        date: true,
+        slot: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+  ]);
+  const totalPages = Math.ceil(total / limit);
 
-  return sortReadings(readings);
+  return {
+    readings,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    },
+  };
 }
 
 export async function getDailyReadings(userId: string, date: string) {

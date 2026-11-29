@@ -46,6 +46,34 @@ export const dailyReadingsQuerySchema = z.object({
   date: readingDateSchema,
 });
 
+const positiveQueryInteger = (field: string) =>
+  z
+    .string({ error: `${field} must be a positive integer.` })
+    .regex(/^\d+$/, `${field} must be a positive integer.`)
+    .transform(Number)
+    .pipe(
+      z.number()
+        .int(`${field} must be a positive integer.`)
+        .positive(`${field} must be a positive integer.`)
+        .refine(Number.isSafeInteger, `${field} must be a positive integer.`),
+    );
+
+export const readingListQuerySchema = z.object({
+  page: positiveQueryInteger("Page").optional().transform((page) => page ?? 1),
+  limit: positiveQueryInteger("Limit")
+    .pipe(z.number().max(100, "Limit cannot exceed 100."))
+    .optional()
+    .transform((limit) => limit ?? 20),
+}).superRefine(({ page, limit }, context) => {
+  if (!Number.isSafeInteger((page - 1) * limit)) {
+    context.addIssue({
+      code: "custom",
+      path: ["page"],
+      message: "Page is too large.",
+    });
+  }
+});
+
 export const readingIdParamsSchema = z.object({
   id: z.string().uuid("Invalid reading ID."),
 });
@@ -64,4 +92,5 @@ export const updateReadingSchema = createReadingSchema
 export type ReadingInput = z.infer<typeof createReadingSchema>;
 export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;
 export type DailyReadingsQuery = z.infer<typeof dailyReadingsQuerySchema>;
+export type ReadingListQuery = z.infer<typeof readingListQuerySchema>;
 export type ReadingSummaryRange = NonNullable<z.infer<typeof readingSummaryQuerySchema>["range"]>;

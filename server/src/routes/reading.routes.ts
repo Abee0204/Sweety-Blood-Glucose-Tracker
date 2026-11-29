@@ -13,6 +13,7 @@ import {
   createReadingSchema,
   dailyReadingsQuerySchema,
   readingIdParamsSchema,
+  readingListQuerySchema,
   readingSummaryQuerySchema,
   updateReadingSchema,
 } from "../validators/reading.validator.js";
@@ -37,7 +38,12 @@ readingRouter.get(
   validateQuery(dailyReadingsQuerySchema),
   getDailyReadingsController,
 );
-readingRouter.get("/", authenticate, getAllReadingsController);
+readingRouter.get(
+  "/",
+  authenticate,
+  validateQuery(readingListQuerySchema),
+  getAllReadingsController,
+);
 readingRouter.patch(
   "/:id",
   authenticate,
