@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
 import AppPageLayout from "../../components/AppPageLayout";
+import SuccessToast from "../../components/SuccessToast";
 import { useAuthStore } from "../auth/auth.store";
 import EditReadingModal from "./EditReadingModal";
 import { deleteReading, getReadings } from "./readings.api";
@@ -209,12 +210,7 @@ export default function ReadingHistoryPage() {
             <Link className="history-add-link" to="/">＋ Add Reading</Link>
           </header>
 
-          {successMessage && (
-            <div className="reading-success-toast" role="status" aria-live="polite">
-              <span aria-hidden="true">✓</span>{successMessage}
-              <button type="button" onClick={() => setSuccessMessage(null)} aria-label="Dismiss message">×</button>
-            </div>
-          )}
+          {successMessage && <SuccessToast message={successMessage} onDismiss={() => setSuccessMessage(null)} />}
 
           <section className="dashboard-panel history-panel" aria-labelledby="history-title">
             <div className="panel-heading history-panel-heading">

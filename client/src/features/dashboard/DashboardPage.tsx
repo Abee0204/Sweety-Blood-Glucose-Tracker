@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
 import AppPageLayout from "../../components/AppPageLayout";
+import SuccessToast from "../../components/SuccessToast";
 import { useAuthStore } from "../auth/auth.store";
 import AddReadingModal from "../readings/AddReadingModal";
 import { getReadingSummary, getReadings } from "../readings/readings.api";
@@ -287,12 +288,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        {successMessage && (
-          <div className="reading-success-toast" role="status" aria-live="polite">
-            <span aria-hidden="true">✓</span>{successMessage}
-            <button type="button" onClick={() => setSuccessMessage(null)} aria-label="Dismiss message">×</button>
-          </div>
-        )}
+        {successMessage && <SuccessToast message={successMessage} onDismiss={() => setSuccessMessage(null)} />}
 
         <section className="summary-section" aria-labelledby="summary-title">
           <div className="section-heading">
