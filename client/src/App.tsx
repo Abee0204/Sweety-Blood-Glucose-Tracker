@@ -7,6 +7,7 @@ import SignupPage from "./features/auth/SignupPage";
 import { useAuthStore } from "./features/auth/auth.store";
 import DashboardPage from "./features/dashboard/DashboardPage";
 import ReadingHistoryPage from "./features/readings/ReadingHistoryPage";
+import SettingsPage from "./features/settings/SettingsPage";
 
 function PublicOnly({ children }: PropsWithChildren) {
   const isInitialized = useAuthStore((state) => state.isInitialized);
@@ -32,6 +33,7 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/readings" element={<ReadingHistoryPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

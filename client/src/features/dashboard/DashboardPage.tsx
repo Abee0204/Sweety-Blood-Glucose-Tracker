@@ -316,9 +316,9 @@ export default function DashboardPage() {
           <Link to="/readings" className="sidebar-link">
             <Icon name="history" /> <span>Reading history</span>
           </Link>
-          <button type="button" className="sidebar-link" disabled title="Settings are coming soon" aria-label="Settings, coming soon">
-            <Icon name="settings" /> <span>Settings</span><span className="nav-soon">Soon</span>
-          </button>
+          <Link to="/settings" className="sidebar-link">
+            <Icon name="settings" /> <span>Settings</span>
+          </Link>
         </nav>
 
         <div className="sidebar-bottom">

@@ -1,5 +1,10 @@
 import { api } from "../../lib/api";
-import type { LoginInput, SignupInput } from "./auth.schema";
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  SignupInput,
+  UpdateProfileInput,
+} from "./auth.schema";
 
 export interface AuthUser {
   id: string;
@@ -36,4 +41,13 @@ export async function logout(): Promise<void> {
 export async function getCurrentUser(): Promise<AuthUser> {
   const response = await api.get<AuthUserResponse>("/api/auth/me");
   return response.data.user;
+}
+
+export async function updateCurrentUser(input: UpdateProfileInput): Promise<AuthUser> {
+  const response = await api.patch<AuthUserResponse>("/api/auth/me", input);
+  return response.data.user;
+}
+
+export async function changePassword(input: ChangePasswordInput): Promise<void> {
+  await api.patch<MessageResponse>("/api/auth/password", input);
 }

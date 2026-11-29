@@ -12,7 +12,9 @@ interface AuthState {
   initializationError: string | null;
   login: (input: LoginInput) => Promise<void>;
   signup: (input: SignupInput) => Promise<void>;
+  updateUser: (user: AuthUser) => void;
   logout: () => Promise<void>;
+  clearSession: () => void;
   initializeAuth: () => Promise<void>;
 }
 
@@ -45,6 +47,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  updateUser: (user) => set({ user, isAuthenticated: true }),
+
   logout: async () => {
     set({ isLoading: true });
     try {
@@ -53,6 +57,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       set({ isLoading: false });
     }
+  },
+
+  clearSession: () => {
+    set({
+      user: null,
+      isAuthenticated: false,
+      initializationError: null,
+      isInitialized: true,
+    });
   },
 
   initializeAuth: () => {

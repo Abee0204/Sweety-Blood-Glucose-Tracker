@@ -256,9 +256,7 @@ export default function ReadingHistoryPage() {
           <nav className="sidebar-nav">
             <Link to="/" className="sidebar-link"><NavigationIcon kind="dashboard" /><span>Dashboard</span></Link>
             <Link to="/readings" className="sidebar-link active" aria-current="page"><NavigationIcon kind="history" /><span>Reading history</span></Link>
-            <button type="button" className="sidebar-link" disabled title="Settings are coming soon" aria-label="Settings, coming soon">
-              <NavigationIcon kind="settings" /><span>Settings</span><span className="nav-soon">Soon</span>
-            </button>
+            <Link to="/settings" className="sidebar-link"><NavigationIcon kind="settings" /><span>Settings</span></Link>
           </nav>
           <div className="sidebar-bottom">
             {logoutError && <p className="sidebar-error" role="alert">{logoutError}</p>}
