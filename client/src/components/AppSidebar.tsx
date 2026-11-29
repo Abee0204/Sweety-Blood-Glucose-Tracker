@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getApiErrorMessage, isUnauthorizedError } from "../lib/api";
 import { useAuthStore } from "../features/auth/auth.store";
@@ -7,6 +7,9 @@ type SidebarPage = "dashboard" | "readings" | "settings";
 
 interface AppSidebarProps {
   activePage: SidebarPage;
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+  sidebarRef: RefObject<HTMLElement | null>;
 }
 
 function NavigationIcon({ kind }: { kind: SidebarPage | "logout" }) {
@@ -38,7 +41,7 @@ function initials(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
-export default function AppSidebar({ activePage }: AppSidebarProps) {
+export default function AppSidebar({ activePage, mobileOpen, onMobileClose, sidebarRef }: AppSidebarProps) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const clearSession = useAuthStore((state) => state.clearSession);
@@ -77,8 +80,20 @@ export default function AppSidebar({ activePage }: AppSidebarProps) {
   ];
 
   return (
-    <aside className="dashboard-sidebar" aria-label="Main navigation">
-      <Link className="dashboard-brand" to="/" aria-label="Sweety dashboard">
+    <aside
+      ref={sidebarRef}
+      id="app-navigation-drawer"
+      className={`dashboard-sidebar${mobileOpen ? " mobile-open" : ""}`}
+      aria-label="Main navigation"
+      role={mobileOpen ? "dialog" : undefined}
+      aria-modal={mobileOpen || undefined}
+    >
+      <button className="mobile-drawer-close" type="button" onClick={onMobileClose} aria-label="Close navigation menu">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="m18 6-12 12M6 6l12 12" />
+        </svg>
+      </button>
+      <Link className="dashboard-brand" to="/" aria-label="Sweety dashboard" onClick={onMobileClose}>
         <span className="dashboard-brand-mark" aria-hidden="true">S</span>
         <span><strong>Sweety</strong><small>GLUCOSE TRACKER</small></span>
       </Link>
@@ -92,6 +107,7 @@ export default function AppSidebar({ activePage }: AppSidebarProps) {
             className={`sidebar-link${activePage === page ? " active" : ""}`}
             aria-current={activePage === page ? "page" : undefined}
             aria-label={page === "dashboard" ? "Dashboard" : undefined}
+            onClick={onMobileClose}
           >
             <NavigationIcon kind={page === "readings" ? "readings" : page} />
             <span>{label}</span>
