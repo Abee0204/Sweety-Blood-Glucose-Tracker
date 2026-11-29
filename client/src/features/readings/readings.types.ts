@@ -60,3 +60,41 @@ export interface ReadingSummary {
   dailyAverages: DailyAverage[];
   slotAverages: SlotAverage[];
 }
+
+export interface DailyReportReading {
+  id: string;
+  value: number;
+  date: string;
+  slot: ReadingSlot;
+  createdAt: string;
+}
+
+export interface DailyReadingReport {
+  date: string;
+  totalReadings: number;
+  highestReading: number | null;
+  lowestReading: number | null;
+  averageReading: number | null;
+  readings: DailyReportReading[];
+}
+
+export interface PeriodReadingReport {
+  startDate: string;
+  endDate: string;
+  totalReadings: number;
+  highestReading: number | null;
+  lowestReading: number | null;
+  averageReading: number | null;
+}
+
+export interface ReadingReports {
+  daily: DailyReadingReport;
+  monthToDate: PeriodReadingReport;
+  monthly: PeriodReadingReport;
+}
+
+export interface ReadingReportsResponse {
+  success: true;
+  message: string;
+  reports: ReadingReports;
+}

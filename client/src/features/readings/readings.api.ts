@@ -3,6 +3,8 @@ import type { ReadingInput } from "./reading.schema";
 import type {
   GlucoseReading,
   PaginatedReadings,
+  ReadingReports,
+  ReadingReportsResponse,
   ReadingSummary,
   SummaryRange,
 } from "./readings.types";
@@ -100,4 +102,15 @@ export async function getReadingSummary(
     signal,
   });
   return response.data.summary;
+}
+
+export async function getReadingReports(
+  date: string,
+  signal?: AbortSignal,
+): Promise<ReadingReports> {
+  const response = await api.get<ReadingReportsResponse>("/api/readings/reports", {
+    params: { date },
+    signal,
+  });
+  return response.data.reports;
 }

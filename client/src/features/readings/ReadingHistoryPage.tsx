@@ -7,8 +7,13 @@ import AppPageLayout from "../../components/AppPageLayout";
 import SuccessToast from "../../components/SuccessToast";
 import { useAuthStore } from "../auth/auth.store";
 import EditReadingModal from "./EditReadingModal";
-import { deleteReading, getAllReadings, getReadings } from "./readings.api";
-import type { GlucoseReading, ReadingPagination, ReadingSlot } from "./readings.types";
+import { deleteReading, getAllReadings, getReadingReports, getReadings } from "./readings.api";
+import type {
+  GlucoseReading,
+  ReadingPagination,
+  ReadingReports,
+  ReadingSlot,
+} from "./readings.types";
 
 const PAGE_SIZE = 20;
 
@@ -40,6 +45,36 @@ function formatUpdatedAt(value: string | undefined): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
+}
+
+function currentCalendarDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function formatReportValue(value: number | null, isAverage = false): string {
+  if (value === null) return "—";
+  return `${isAverage ? value.toFixed(1) : value} mg/dL`;
+}
+
+function ReportMetrics({
+  totalReadings,
+  averageReading,
+  highestReading,
+  lowestReading,
+}: {
+  totalReadings: number;
+  averageReading: number | null;
+  highestReading: number | null;
+  lowestReading: number | null;
+}) {
+  return (
+    <dl className="history-report-metrics">
+      <div><dt>Total readings</dt><dd>{totalReadings}</dd></div>
+      <div><dt>Average</dt><dd>{formatReportValue(averageReading, true)}</dd></div>
+      <div><dt>Highest</dt><dd>{formatReportValue(highestReading)}</dd></div>
+      <div><dt>Lowest</dt><dd>{formatReportValue(lowestReading)}</dd></div>
+    </dl>
+  );
 }
 
 function DeleteConfirmationDialog({
@@ -146,6 +181,11 @@ export default function ReadingHistoryPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [reportDate, setReportDate] = useState(currentCalendarDate);
+  const [reports, setReports] = useState<ReadingReports | null>(null);
+  const [reportsLoading, setReportsLoading] = useState(true);
+  const [reportsError, setReportsError] = useState<string | null>(null);
+  const [reportsReloadKey, setReportsReloadKey] = useState(0);
 
   const filtersActive = Boolean(dateFilter || slotFilter);
 
@@ -192,6 +232,24 @@ export default function ReadingHistoryPage() {
     return () => controller.abort();
   }, [clearSession, dateFilter, filtersActive, reloadKey, slotFilter]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getReadingReports(reportDate, controller.signal)
+      .then(setReports)
+      .catch((requestError: unknown) => {
+        if (controller.signal.aborted || axios.isCancel(requestError)) return;
+        if (isUnauthorizedError(requestError)) {
+          clearSession();
+          return;
+        }
+        setReportsError(getApiErrorMessage(requestError, "Could not load glucose reports."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setReportsLoading(false);
+      });
+    return () => controller.abort();
+  }, [clearSession, reportDate, reportsReloadKey]);
+
   const filteredReadings = useMemo(() => readings.filter((reading) => (
     (!dateFilter || reading.date.slice(0, 10) === dateFilter) &&
     (!slotFilter || reading.slot === slotFilter)
@@ -201,6 +259,7 @@ export default function ReadingHistoryPage() {
   const totalPages = filtersActive
     ? Math.ceil(totalReadings / PAGE_SIZE)
     : pagination.totalPages;
+  const todayDate = currentCalendarDate();
   const hasPreviousPage = page > 1;
   const hasNextPage = filtersActive ? page < totalPages : pagination.hasNextPage;
   const visibleReadings = filtersActive
@@ -243,10 +302,23 @@ export default function ReadingHistoryPage() {
     setReloadKey((value) => value + 1);
   };
 
+  const refreshReports = () => {
+    setReportsLoading(true);
+    setReportsError(null);
+    setReportsReloadKey((value) => value + 1);
+  };
+
+  const handleReportDateChange = (date: string) => {
+    setReportDate(date);
+    setReportsLoading(true);
+    setReportsError(null);
+  };
+
   const handleUpdated = () => {
     setEditingReading(null);
     setSuccessMessage("Reading updated successfully.");
     refreshReadings();
+    refreshReports();
   };
 
   const handleDelete = async () => {
@@ -258,6 +330,7 @@ export default function ReadingHistoryPage() {
       setDeletingReading(null);
       setSuccessMessage("Reading deleted successfully.");
       refreshReadings();
+      refreshReports();
     } catch (requestError: unknown) {
       if (isUnauthorizedError(requestError)) {
         clearSession();
@@ -287,6 +360,93 @@ export default function ReadingHistoryPage() {
           </header>
 
           {successMessage && <SuccessToast message={successMessage} onDismiss={() => setSuccessMessage(null)} />}
+
+          <section className="dashboard-panel history-reports-panel" aria-labelledby="history-reports-title">
+            <div className="history-reports-header">
+              <div>
+                <p className="eyebrow">GLUCOSE OVERVIEW</p>
+                <h2 id="history-reports-title">Reading reports</h2>
+                <p className="history-reports-copy">Daily and monthly summaries for your selected date.</p>
+              </div>
+              <label className="history-report-date" htmlFor="history-report-date">
+                <span>Report date</span>
+                <input
+                  id="history-report-date"
+                  type="date"
+                  value={reportDate}
+                  max={todayDate}
+                  onChange={(event) => handleReportDateChange(event.target.value)}
+                />
+              </label>
+            </div>
+
+            {reportsError ? (
+              <div className="dashboard-error history-reports-error" role="alert">
+                <span>{reportsError}</span>
+                <button className="text-button" type="button" onClick={refreshReports}>Try again</button>
+              </div>
+            ) : reportsLoading ? (
+              <div className="history-report-loading" role="status">
+                <span className="loading-indicator" />Loading reading reports…
+              </div>
+            ) : reports ? (
+              <div className="history-report-grid">
+                <article className="history-report-card daily-report-card">
+                  <div className="history-report-card-heading">
+                    <div><p className="eyebrow">DAILY</p><h3>Daily report</h3></div>
+                    <span>{formatCalendarDate(reports.daily.date)}</span>
+                  </div>
+                  <ReportMetrics
+                    totalReadings={reports.daily.totalReadings}
+                    averageReading={reports.daily.averageReading}
+                    highestReading={reports.daily.highestReading}
+                    lowestReading={reports.daily.lowestReading}
+                  />
+                  <div className="history-daily-readings">
+                    <h4>Readings for this day</h4>
+                    {reports.daily.readings.length === 0 ? (
+                      <p className="history-report-empty">No readings recorded for this date.</p>
+                    ) : (
+                      <ul>
+                        {reports.daily.readings.map((reading) => (
+                          <li key={reading.id}>
+                            <span>{slotLabels[reading.slot]}</span>
+                            <strong>{reading.value} <small>mg/dL</small></strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </article>
+
+                <article className="history-report-card">
+                  <div className="history-report-card-heading">
+                    <div><p className="eyebrow">MONTH TO DATE</p><h3>Month to date</h3></div>
+                  </div>
+                  <p className="history-report-range">{formatCalendarDate(reports.monthToDate.startDate)} – {formatCalendarDate(reports.monthToDate.endDate)}</p>
+                  <ReportMetrics
+                    totalReadings={reports.monthToDate.totalReadings}
+                    averageReading={reports.monthToDate.averageReading}
+                    highestReading={reports.monthToDate.highestReading}
+                    lowestReading={reports.monthToDate.lowestReading}
+                  />
+                </article>
+
+                <article className="history-report-card">
+                  <div className="history-report-card-heading">
+                    <div><p className="eyebrow">PREVIOUS MONTH</p><h3>Previous month</h3></div>
+                  </div>
+                  <p className="history-report-range">{formatCalendarDate(reports.monthly.startDate)} – {formatCalendarDate(reports.monthly.endDate)}</p>
+                  <ReportMetrics
+                    totalReadings={reports.monthly.totalReadings}
+                    averageReading={reports.monthly.averageReading}
+                    highestReading={reports.monthly.highestReading}
+                    lowestReading={reports.monthly.lowestReading}
+                  />
+                </article>
+              </div>
+            ) : null}
+          </section>
 
           <section className="dashboard-panel history-panel" aria-labelledby="history-title">
             <div className="panel-heading history-panel-heading">
