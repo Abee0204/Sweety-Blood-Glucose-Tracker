@@ -22,8 +22,10 @@ interface DailyReadingsResponse {
 }
 
 export interface ReadingPageParams {
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 interface SummaryResponse {
@@ -132,19 +134,25 @@ export async function getMonthlyReadings(
 
   const calendarDays = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const lastDay = month === currentMonth ? currentDate.getUTCDate() : calendarDays;
-  const dates = Array.from({ length: lastDay }, (_, index) => {
-    const day = String(index + 1).padStart(2, "0");
-    return `${month}-${day}`;
-  });
-  const readings: GlucoseReading[] = [];
-  const batchSize = 4;
+  const startDate = `${month}-01`;
+  const endDate = `${month}-${String(lastDay).padStart(2, "0")}`;
+  const pageSize = 100;
+  const firstPage = await getReadings({
+    page: 1,
+    limit: pageSize,
+    startDate,
+    endDate,
+  }, signal);
+  const readings = [...firstPage.readings];
 
-  for (let firstIndex = 0; firstIndex < dates.length; firstIndex += batchSize) {
-    const dateBatch = dates.slice(firstIndex, firstIndex + batchSize);
-    const dailyReadings = await Promise.all(
-      dateBatch.map((date) => getDailyReadings(date, signal)),
-    );
-    readings.push(...dailyReadings.flat());
+  for (let page = 2; page <= firstPage.pagination.totalPages; page += 1) {
+    const result = await getReadings({
+      page,
+      limit: pageSize,
+      startDate,
+      endDate,
+    }, signal);
+    readings.push(...result.readings);
   }
 
   return readings.sort((left, right) => {
