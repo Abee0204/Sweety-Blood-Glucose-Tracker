@@ -1,0 +1,36 @@
+import { z } from "zod";
+
+const passwordSchema = z
+  .string()
+  .min(8, "Password must contain at least 8 characters.")
+  .max(72, "Password cannot exceed 72 characters.")
+  .refine(
+    (password) => new TextEncoder().encode(password).length <= 72,
+    "Password cannot exceed 72 bytes.",
+  );
+
+export const signupSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must contain at least 2 characters.")
+    .max(50, "Name cannot exceed 50 characters."),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address."),
+  password: passwordSchema,
+});
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address."),
+  password: z.string().min(1, "Password is required."),
+});
+
+export type SignupInput = z.output<typeof signupSchema>;
+export type LoginInput = z.output<typeof loginSchema>;
