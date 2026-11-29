@@ -21,9 +21,34 @@ interface CreateReadingResponse {
   reading: GlucoseReading;
 }
 
+interface UpdateReadingResponse {
+  success: true;
+  message: string;
+  reading: GlucoseReading;
+}
+
+interface DeleteReadingResponse {
+  success: true;
+  message: string;
+  id: string;
+}
+
 export async function createReading(input: ReadingInput): Promise<GlucoseReading> {
   const response = await api.post<CreateReadingResponse>("/api/readings", input);
   return response.data.reading;
+}
+
+export async function updateReading(
+  id: string,
+  payload: Partial<ReadingInput>,
+): Promise<GlucoseReading> {
+  const response = await api.patch<UpdateReadingResponse>(`/api/readings/${encodeURIComponent(id)}`, payload);
+  return response.data.reading;
+}
+
+export async function deleteReading(id: string): Promise<DeleteReadingResponse> {
+  const response = await api.delete<DeleteReadingResponse>(`/api/readings/${encodeURIComponent(id)}`);
+  return response.data;
 }
 
 export async function getReadings(signal?: AbortSignal): Promise<GlucoseReading[]> {

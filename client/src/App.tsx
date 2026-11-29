@@ -5,6 +5,8 @@ import LoginPage from "./features/auth/LoginPage";
 import ProtectedRoute, { AuthLoading } from "./features/auth/ProtectedRoute";
 import SignupPage from "./features/auth/SignupPage";
 import { useAuthStore } from "./features/auth/auth.store";
+import DashboardPage from "./features/dashboard/DashboardPage";
+import ReadingHistoryPage from "./features/readings/ReadingHistoryPage";
 
 function PublicOnly({ children }: PropsWithChildren) {
   const isInitialized = useAuthStore((state) => state.isInitialized);
@@ -14,18 +16,6 @@ function PublicOnly({ children }: PropsWithChildren) {
     return <AuthLoading />;
   }
   return isAuthenticated ? <Navigate to="/" replace /> : children;
-}
-
-function DashboardPlaceholder() {
-  const user = useAuthStore((state) => state.user);
-
-  return (
-    <main className="dashboard-placeholder">
-      <p className="eyebrow">SWEETY · GLUCOSE TRACKER</p>
-      <h1>Your dashboard</h1>
-      <p>Welcome{user?.name ? `, ${user.name}` : ""}. Your readings workspace will appear here.</p>
-    </main>
-  );
 }
 
 function App() {
@@ -40,7 +30,8 @@ function App() {
       <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
       <Route path="/signup" element={<PublicOnly><SignupPage /></PublicOnly>} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<DashboardPlaceholder />} />
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/readings" element={<ReadingHistoryPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
