@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 
 const DEFAULT_JWT_EXPIRY = "1d";
 
@@ -41,4 +41,8 @@ export function generateJwt(userId: string): string {
     subject: userId,
     expiresIn,
   });
+}
+
+export function verifyJwt(token: string): JwtPayload | string {
+  return jwt.verify(token, getSecret(), { algorithms: ["HS256"] });
 }
