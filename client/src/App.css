@@ -2262,3 +2262,57 @@
   .settings-account-date strong { text-align: left; }
   .settings-password-input input { padding-right: 58px; }
 }
+
+/* Shared interaction and feedback polish */
+.reading-modal-backdrop { overflow-x: hidden; overscroll-behavior: contain; }
+.reading-modal { overscroll-behavior: contain; }
+.reading-modal-close { width: 44px; height: 44px; }
+.reading-modal-actions .reading-cancel-button,
+.reading-modal-actions .reading-save-button,
+.reading-modal-actions .reading-delete-button { min-height: 44px; }
+
+.reading-success-toast {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin: -18px 0 22px auto;
+  overflow-wrap: anywhere;
+}
+.reading-success-toast > span { flex: 0 0 auto; }
+.reading-success-toast button {
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border-radius: 9px;
+  flex: 0 0 auto;
+  place-items: center;
+}
+.reading-success-toast button:focus-visible,
+.dashboard-error .text-button:focus-visible { outline: 3px solid rgb(73 135 94 / 30%); outline-offset: 2px; }
+
+.dashboard-error,
+.settings-form-error,
+.settings-form-success,
+.reading-request-error,
+.sidebar-error,
+.list-empty,
+.chart-empty,
+.panel-error,
+.monthly-chart-empty,
+.history-empty,
+.history-report-empty { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-error > span { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-error .text-button { min-height: 44px; flex: 0 0 auto; }
+
+@media (max-width: 560px) {
+  .reading-success-toast {
+    width: 100%;
+    padding: 8px 9px;
+    align-items: flex-start;
+  }
+  .dashboard-error { align-items: flex-start; flex-wrap: wrap; }
+  .dashboard-error .text-button { margin-left: auto; }
+}
