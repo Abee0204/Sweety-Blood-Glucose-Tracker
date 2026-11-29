@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
-import AppSidebar from "../../components/AppSidebar";
+import AppPageLayout from "../../components/AppPageLayout";
 import { useAuthStore } from "../auth/auth.store";
 import AddReadingModal from "../readings/AddReadingModal";
 import { getReadingSummary, getReadings } from "../readings/readings.api";
@@ -268,11 +268,8 @@ export default function DashboardPage() {
   const displayName = user?.name || "Sweety member";
 
   return (
-    <div className="dashboard-viewport">
-      <div className="dashboard-layout">
-      <AppSidebar activePage="dashboard" />
-
-      <main className="dashboard-main">
+    <>
+      <AppPageLayout activePage="dashboard">
         <header className="dashboard-header">
           <div>
             <p className="dashboard-date">{currentDate}</p>
@@ -402,14 +399,13 @@ export default function DashboardPage() {
         </div>
 
         <footer className="dashboard-footer">Sweety · Your readings, thoughtfully organized.</footer>
-      </main>
-      </div>
+      </AppPageLayout>
       {isAddReadingOpen && (
         <AddReadingModal
           onClose={() => setIsAddReadingOpen(false)}
           onCreated={handleReadingCreated}
         />
       )}
-    </div>
+    </>
   );
 }

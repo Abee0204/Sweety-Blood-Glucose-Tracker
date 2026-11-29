@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
-import AppSidebar from "../../components/AppSidebar";
+import AppPageLayout from "../../components/AppPageLayout";
 import { useAuthStore } from "../auth/auth.store";
 import EditReadingModal from "./EditReadingModal";
 import { deleteReading, getReadings } from "./readings.api";
@@ -198,11 +198,8 @@ export default function ReadingHistoryPage() {
   const filtersActive = Boolean(dateFilter || slotFilter);
 
   return (
-    <div className="dashboard-viewport">
-      <div className="dashboard-layout">
-        <AppSidebar activePage="readings" />
-
-        <main className="dashboard-main history-main">
+    <>
+      <AppPageLayout activePage="readings" mainClassName="history-main">
           <header className="dashboard-header history-header">
             <div>
               <p className="dashboard-date">YOUR GLUCOSE LOG</p>
@@ -295,11 +292,9 @@ export default function ReadingHistoryPage() {
             )}
           </section>
           <footer className="dashboard-footer">Sweety · Your readings, thoughtfully organized.</footer>
-        </main>
-      </div>
-
+      </AppPageLayout>
       {editingReading && <EditReadingModal key={editingReading.id} reading={editingReading} onClose={() => setEditingReading(null)} onUpdated={handleUpdated} />}
       {deletingReading && <DeleteConfirmationDialog reading={deletingReading} isDeleting={deleting} error={deleteError} onCancel={() => { if (!deleting) setDeletingReading(null); }} onConfirm={() => { void handleDelete(); }} />}
-    </div>
+    </>
   );
 }

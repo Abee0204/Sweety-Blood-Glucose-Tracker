@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { getApiErrorMessage, isUnauthorizedError } from "../../lib/api";
-import AppSidebar from "../../components/AppSidebar";
+import AppPageLayout from "../../components/AppPageLayout";
 import { useAuthStore } from "../auth/auth.store";
 import { changePassword, updateCurrentUser } from "../auth/auth.api";
 import {
@@ -169,11 +169,7 @@ export default function SettingsPage() {
   const displayName = user?.name || "Sweety member";
 
   return (
-    <div className="dashboard-viewport">
-      <div className="dashboard-layout">
-        <AppSidebar activePage="settings" />
-
-        <main className="dashboard-main settings-main">
+    <AppPageLayout activePage="settings" mainClassName="settings-main">
           <header className="dashboard-header settings-header">
             <div>
               <p className="dashboard-date">ACCOUNT PREFERENCES</p>
@@ -255,8 +251,6 @@ export default function SettingsPage() {
             </section>
           </div>
           <footer className="dashboard-footer">Sweety · Your account, thoughtfully managed.</footer>
-        </main>
-      </div>
-    </div>
+    </AppPageLayout>
   );
 }
