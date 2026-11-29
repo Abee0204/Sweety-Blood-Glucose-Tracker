@@ -7,13 +7,20 @@ import AppPageLayout from "../../components/AppPageLayout";
 import SuccessToast from "../../components/SuccessToast";
 import { useAuthStore } from "../auth/auth.store";
 import EditReadingModal from "./EditReadingModal";
-import { deleteReading, getAllReadings, getReadingReports, getReadings } from "./readings.api";
+import {
+  deleteReading,
+  getAllReadings,
+  getMonthlyReadings,
+  getReadingReports,
+  getReadings,
+} from "./readings.api";
 import type {
   GlucoseReading,
   ReadingPagination,
   ReadingReports,
   ReadingSlot,
 } from "./readings.types";
+import MonthlyGlucoseChart from "./MonthlyGlucoseChart";
 
 const PAGE_SIZE = 20;
 
@@ -49,6 +56,18 @@ function formatUpdatedAt(value: string | undefined): string {
 
 function currentCalendarDate(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function shiftMonth(month: string, offset: number): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (year === undefined || monthNumber === undefined) return month;
+  const shiftedDate = new Date(Date.UTC(year, monthNumber - 1 + offset, 1));
+  return `${shiftedDate.getUTCFullYear()}-${String(shiftedDate.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatCalendarMonth(month: string): string {
+  const date = new Date(`${month}-01T00:00:00.000Z`);
+  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 function formatReportValue(value: number | null, isAverage = false): string {
@@ -186,6 +205,11 @@ export default function ReadingHistoryPage() {
   const [reportsLoading, setReportsLoading] = useState(true);
   const [reportsError, setReportsError] = useState<string | null>(null);
   const [reportsReloadKey, setReportsReloadKey] = useState(0);
+  const [selectedMonth, setSelectedMonth] = useState(() => currentCalendarDate().slice(0, 7));
+  const [monthlyReadings, setMonthlyReadings] = useState<GlucoseReading[]>([]);
+  const [monthlyLoading, setMonthlyLoading] = useState(true);
+  const [monthlyError, setMonthlyError] = useState<string | null>(null);
+  const [monthlyReloadKey, setMonthlyReloadKey] = useState(0);
 
   const filtersActive = Boolean(dateFilter || slotFilter);
 
@@ -250,6 +274,24 @@ export default function ReadingHistoryPage() {
     return () => controller.abort();
   }, [clearSession, reportDate, reportsReloadKey]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getMonthlyReadings(selectedMonth, controller.signal)
+      .then(setMonthlyReadings)
+      .catch((requestError: unknown) => {
+        if (controller.signal.aborted || axios.isCancel(requestError)) return;
+        if (isUnauthorizedError(requestError)) {
+          clearSession();
+          return;
+        }
+        setMonthlyError(getApiErrorMessage(requestError, "Could not load this month's glucose trend."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setMonthlyLoading(false);
+      });
+    return () => controller.abort();
+  }, [clearSession, monthlyReloadKey, selectedMonth]);
+
   const filteredReadings = useMemo(() => readings.filter((reading) => (
     (!dateFilter || reading.date.slice(0, 10) === dateFilter) &&
     (!slotFilter || reading.slot === slotFilter)
@@ -260,6 +302,7 @@ export default function ReadingHistoryPage() {
     ? Math.ceil(totalReadings / PAGE_SIZE)
     : pagination.totalPages;
   const todayDate = currentCalendarDate();
+  const todayMonth = todayDate.slice(0, 7);
   const hasPreviousPage = page > 1;
   const hasNextPage = filtersActive ? page < totalPages : pagination.hasNextPage;
   const visibleReadings = filtersActive
@@ -308,6 +351,19 @@ export default function ReadingHistoryPage() {
     setReportsReloadKey((value) => value + 1);
   };
 
+  const refreshMonthlyReadings = () => {
+    setMonthlyLoading(true);
+    setMonthlyError(null);
+    setMonthlyReloadKey((value) => value + 1);
+  };
+
+  const handleMonthChange = (month: string) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > todayMonth || month === selectedMonth) return;
+    setSelectedMonth(month);
+    setMonthlyLoading(true);
+    setMonthlyError(null);
+  };
+
   const handleReportDateChange = (date: string) => {
     setReportDate(date);
     setReportsLoading(true);
@@ -319,6 +375,7 @@ export default function ReadingHistoryPage() {
     setSuccessMessage("Reading updated successfully.");
     refreshReadings();
     refreshReports();
+    refreshMonthlyReadings();
   };
 
   const handleDelete = async () => {
@@ -331,6 +388,7 @@ export default function ReadingHistoryPage() {
       setSuccessMessage("Reading deleted successfully.");
       refreshReadings();
       refreshReports();
+      refreshMonthlyReadings();
     } catch (requestError: unknown) {
       if (isUnauthorizedError(requestError)) {
         clearSession();
@@ -446,6 +504,62 @@ export default function ReadingHistoryPage() {
                 </article>
               </div>
             ) : null}
+          </section>
+
+          <section className="dashboard-panel monthly-trend-panel" aria-labelledby="monthly-trend-title">
+            <div className="monthly-trend-header">
+              <div>
+                <p className="eyebrow">INDIVIDUAL READINGS</p>
+                <h2 id="monthly-trend-title">Monthly Glucose Trend</h2>
+                <p className="monthly-trend-copy">Each point represents one saved reading.</p>
+              </div>
+              <div className="monthly-trend-controls">
+                <button
+                  className="monthly-month-step"
+                  type="button"
+                  aria-label="Previous month"
+                  onClick={() => handleMonthChange(shiftMonth(selectedMonth, -1))}
+                  disabled={monthlyLoading}
+                >
+                  ‹
+                </button>
+                <label className="visually-hidden" htmlFor="monthly-trend-month">Select month</label>
+                <input
+                  id="monthly-trend-month"
+                  className="monthly-month-input"
+                  type="month"
+                  value={selectedMonth}
+                  max={todayMonth}
+                  onChange={(event) => handleMonthChange(event.target.value)}
+                />
+                <button
+                  className="monthly-month-step"
+                  type="button"
+                  aria-label="Next month"
+                  onClick={() => handleMonthChange(shiftMonth(selectedMonth, 1))}
+                  disabled={monthlyLoading || selectedMonth >= todayMonth}
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+
+            {monthlyError ? (
+              <div className="dashboard-error monthly-trend-error" role="alert">
+                <span>{monthlyError}</span>
+                <button className="text-button" type="button" onClick={refreshMonthlyReadings}>Try again</button>
+              </div>
+            ) : monthlyLoading ? (
+              <div className="monthly-trend-loading" role="status">
+                <span className="loading-indicator" />Loading readings for {formatCalendarMonth(selectedMonth)}…
+              </div>
+            ) : (
+              monthlyReadings.length > 0 ? (
+                <MonthlyGlucoseChart month={selectedMonth} readings={monthlyReadings} />
+              ) : (
+                <p className="monthly-chart-empty" role="status">No readings recorded for {formatCalendarMonth(selectedMonth)}.</p>
+              )
+            )}
           </section>
 
           <section className="dashboard-panel history-panel" aria-labelledby="history-title">

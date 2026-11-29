@@ -1085,6 +1085,74 @@
 .history-report-loading { display: grid; min-height: 115px; align-content: center; justify-items: center; color: #6b7970; font-size: 11px; }
 .history-report-loading .loading-indicator { width: 22px; height: 22px; margin-bottom: 9px; }
 .history-reports-error { margin: 0; }
+.monthly-trend-panel { margin-bottom: 20px; }
+.monthly-trend-header {
+  display: flex;
+  margin-bottom: 13px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.monthly-trend-header h2 { margin: 0; color: #304638; font-family: 'Manrope', sans-serif; font-size: 19px; }
+.monthly-trend-copy { margin: 6px 0 0; color: #718077; font-size: 11px; }
+.monthly-trend-controls { display: flex; align-items: center; gap: 6px; }
+.monthly-month-input {
+  min-width: 150px;
+  min-height: 42px;
+  padding: 0 9px;
+  border: 1px solid #dfe6df;
+  border-radius: 9px;
+  color: #405047;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+}
+.monthly-month-input:focus-visible,
+.monthly-month-step:focus-visible,
+.monthly-chart-point:focus-visible { outline: 3px solid rgb(73 135 94 / 30%); outline-offset: 2px; }
+.monthly-month-step {
+  display: grid;
+  width: 42px;
+  min-height: 42px;
+  border: 1px solid #dfe6df;
+  border-radius: 9px;
+  color: #426b50;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 22px;
+  place-items: center;
+}
+.monthly-month-step:hover:not(:disabled) { border-color: #bfd5c3; background: #f6faf6; }
+.monthly-month-step:disabled { cursor: default; opacity: 0.48; }
+.monthly-chart-wrap { width: 100%; min-width: 0; overflow: hidden; }
+.monthly-glucose-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.monthly-chart-axis-title { fill: #647168; font-family: 'DM Sans', sans-serif; font-size: 11px; }
+.monthly-chart-line { fill: none; stroke: #4b9366; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.monthly-chart-point { cursor: pointer; stroke: #fff; stroke-width: 2.5; }
+.monthly-chart-point:focus-visible { stroke: #263e2f; }
+.monthly-chart-tooltip {
+  display: flex;
+  min-height: 42px;
+  margin-top: 2px;
+  padding: 9px 12px;
+  border: 1px solid #e8eee9;
+  border-radius: 9px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #647168;
+  background: #fbfcfb;
+  font-size: 10px;
+}
+.monthly-chart-tooltip strong { color: #344b3a; }
+.monthly-chart-legend { display: flex; flex-wrap: wrap; margin: 12px 0 0; padding: 0; justify-content: center; gap: 8px 15px; list-style: none; }
+.monthly-chart-legend li { display: flex; align-items: center; gap: 6px; color: #657369; font-size: 9px; }
+.monthly-chart-legend li > span { width: 8px; height: 8px; border-radius: 50%; }
+.monthly-chart-empty { margin: 0; padding: 24px 12px; color: #718077; font-size: 11px; text-align: center; }
+.monthly-trend-loading { display: grid; min-height: 180px; align-content: center; justify-items: center; color: #6b7970; font-size: 11px; }
+.monthly-trend-loading .loading-indicator { width: 22px; height: 22px; margin-bottom: 9px; }
+.monthly-trend-error { margin: 0; }
 .delete-dialog { width: min(100%, 440px); }
 .delete-dialog-icon {
   display: grid;
@@ -1804,6 +1872,7 @@
   .history-panel { padding: 19px 16px; }
   .history-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daily-report-card { grid-column: 1 / -1; }
+  .monthly-glucose-chart { min-height: 250px; }
 }
 
 @media (max-width: 560px) {
@@ -1814,6 +1883,13 @@
   .history-report-date { width: 100%; }
   .history-report-grid { grid-template-columns: minmax(0, 1fr); }
   .daily-report-card { grid-column: auto; }
+  .monthly-trend-header { align-items: stretch; flex-direction: column; }
+  .monthly-trend-controls { width: 100%; }
+  .monthly-month-input { min-width: 0; flex: 1; }
+  .monthly-month-step { min-width: 44px; }
+  .monthly-glucose-chart { min-height: 300px; }
+  .monthly-glucose-chart .chart-axis-label { font-size: 13px; }
+  .monthly-chart-tooltip { align-items: flex-start; flex-direction: column; }
   .history-filters { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; gap: 9px; }
   .history-filter-field { min-width: 0; }
   .history-clear-button { grid-column: 1 / -1; }

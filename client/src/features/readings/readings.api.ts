@@ -14,6 +14,13 @@ interface ReadingsResponse extends PaginatedReadings {
   message: string;
 }
 
+interface DailyReadingsResponse {
+  success: true;
+  message: string;
+  date: string;
+  readings: GlucoseReading[];
+}
+
 export interface ReadingPageParams {
   page: number;
   limit: number;
@@ -91,6 +98,61 @@ export async function getAllReadings(signal?: AbortSignal): Promise<GlucoseReadi
   }
 
   return readings;
+}
+
+export async function getDailyReadings(
+  date: string,
+  signal?: AbortSignal,
+): Promise<GlucoseReading[]> {
+  const response = await api.get<DailyReadingsResponse>("/api/readings/daily", {
+    params: { date },
+    signal,
+  });
+  return response.data.readings;
+}
+
+export async function getMonthlyReadings(
+  month: string,
+  signal?: AbortSignal,
+): Promise<GlucoseReading[]> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new Error("Month must use YYYY-MM format.");
+  }
+
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (year === undefined || monthNumber === undefined) {
+    throw new Error("Month must use YYYY-MM format.");
+  }
+
+  const currentDate = new Date();
+  const currentMonth = currentDate.toISOString().slice(0, 7);
+  if (month > currentMonth) {
+    throw new Error("Future months cannot be loaded.");
+  }
+
+  const calendarDays = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const lastDay = month === currentMonth ? currentDate.getUTCDate() : calendarDays;
+  const dates = Array.from({ length: lastDay }, (_, index) => {
+    const day = String(index + 1).padStart(2, "0");
+    return `${month}-${day}`;
+  });
+  const readings: GlucoseReading[] = [];
+  const batchSize = 4;
+
+  for (let firstIndex = 0; firstIndex < dates.length; firstIndex += batchSize) {
+    const dateBatch = dates.slice(firstIndex, firstIndex + batchSize);
+    const dailyReadings = await Promise.all(
+      dateBatch.map((date) => getDailyReadings(date, signal)),
+    );
+    readings.push(...dailyReadings.flat());
+  }
+
+  return readings.sort((left, right) => {
+    const dateOrder = left.date.slice(0, 10).localeCompare(right.date.slice(0, 10));
+    if (dateOrder !== 0) return dateOrder;
+    const slotOrder = ["MORNING_FASTING", "AFTER_BREAKFAST", "AFTER_LUNCH", "AFTER_DINNER"];
+    return slotOrder.indexOf(left.slot) - slotOrder.indexOf(right.slot);
+  });
 }
 
 export async function getReadingSummary(
